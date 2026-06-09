@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROBLOX UNIVERSE V16.2 - 200 MOD MEGA HUB</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #17191c; color: #FFFFFF; margin: 0; padding: 0;
+            user-select: none; overflow: hidden;
+        }
+
+        /* ROBLOX MODERN ÜST BAR */
+        header {
+            background: #1f2226; padding: 12px 25px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 2px solid #3f444e; position: relative; z-index: 10;
+        }
+        header h1 { margin: 0; color: #ffffff; font-size: 22px; font-weight: 800; }
+        
+        .stats-bar {
+            background: #2d3238; padding: 8px 18px; border-radius: 6px;
+            font-weight: bold; color: #facc15; font-size: 16px; border: 1px solid #475569;
+        }
+
+        .studio-btn {
+            background: #ef4444; color: white; border: none; padding: 8px 16px;
+            border-radius: 6px; font-weight: bold; cursor: pointer; margin-left: 10px;
+        }
+
+        /* LOBİ PANELİ */
+        .hub-container { display: flex; height: calc(100vh - 70px); background: #111214; }
+        
+        /* SOL MENÜ: TEMA SEÇİMİ */
+        .games-sidebar {
+            width: 320px; background: #1f2226; padding: 15px;
+            overflow-y: auto; border-right: 2px solid #2d3238;
+        }
+        .games-sidebar h3 { color: #94a3b8; font-size: 14px; text-transform: uppercase; margin-bottom: 15px; }
+        
+        .search-box {
+            width: 90%; padding: 8px; margin-bottom: 15px; background: #2d3238;
+            border: 1px solid #475569; color: white; border-radius: 4px;
+        }
+
+        .game-type-item {
+            background: #2d3238; padding: 10px; border-radius: 6px; margin-bottom: 6px;
+            cursor: pointer; font-weight: bold; font-size: 13px; border: 1px solid transparent;
+            transition: 0.15s; display: flex; align-items: center; justify-content: space-between;
+        }
+        .game-type-item:hover { background: #3b82f6; border-color: #60a5fa; }
+        .game-type-item.active { background: #22c55e; border-color: #4ade80; }
+
+        /* SAĞ PANEL: DETAY */
+        .game-details { flex: 1; padding: 40px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+        
+        /* 3D ALANLAR */
+        #canvas-3d-container { width: 100%; height: calc(100vh - 65px); position: absolute; top: 65px; left: 0; z-index: 1; display: none; }
+        #ui-overlay { position: absolute; bottom: 25px; left: 50%; transform: translateX(-50%); z-index: 5; background: rgba(23, 25, 28, 0.95); padding: 12px 35px; border-radius: 8px; display: none; border: 1px solid #475569; text-align: center; }
+        
+        /* STUDIO ARAÇ PANELİ */
+        #studio-panel {
+            position: absolute; top: 85px; right: 20px; z-index: 100;
+            background: #1f2226; width: 220px; padding: 15px; border-radius: 8px;
+            border: 2px solid #ef4444; display: none;
+        }
+        #studio-panel select, #studio-panel input { width: 100%; padding: 6px; margin: 5px 0 12px 0; background: #2d3238; color: white; border: 1px solid #475569; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1 id="platform-title">ROBLOX MEGA UNIVERSE</h1>
+        <div style="display: flex; align-items: center;">
+            <div class="stats-bar">🪙 Altın / Skor: <span id="player-score">100</span></div>
+            <button id="btn-studio-toggle" class="studio-btn" style="display: none;" onclick="toggleStudioMode()">🛠️ STUDIO MODUNA GEÇ</button>
+            <button id="btn-leave" class="studio-btn" style="display: none; background:#4b5563;" onclick="leaveToHub()">Menüye Dön</button>
+        </div>
+    </header>
+
+    <div id="roblox-hub" class="hub-container">
+        <div class="games-sidebar">
+            <h3>🌍 Oyun Teması Seçin</h3>
+            <input type="text" id="searchTheme" class="search-box" placeholder="Tema ara... (örn: Dinozor, Uzay)" onkeyup="filterThemes()">
+            <div id="theme-list-container">
+                </div>
+        </div>
+
+        <div class="game-details">
+            <h2 id="selected-title" style="font-size: 36px; margin: 0 0 10px 0;">Mağaradan Kaçış</h2>
+            <p id="selected-desc" style="color: #94a3b8; max-width: 500px; font-size: 16px; margin-bottom: 30px;">Seçtiğiniz temaya ait özel 3D dünya, jeneratörler ve harita elementleri yüklenecektir.</p>
+            <button onclick="launchSelectedGame()" style="background: #22c55e; color: white; font-size: 22px; font-weight: bold; padding: 15px 50px; border: none; border-radius: 6px; cursor: pointer; box-shadow: 0 4px 15px rgba(34,197,94,0.3);">OYUNA GİR (PLAY)</button>
+        </div>
+    </div>
+
+    <div id="studio-panel">
+        <h4 style="margin: 0 0 5px 0; color: #ef4444; text-align: center;">🛠️ STUDIO NESNE EKLE</h4>
+        <label><b>Blok Tipi:</b></label>
+        <select id="st-type">
+            <option value="safe">Normal Yapı Bloğu</option>
+            <option value="lava">Tehlikeli Lav Bloğu</option>
+            <option value="tycoon_btn">Maden Üretim Butonu</option>
+        </select>
+        <label><b>Konum İleri/Geri (Z):</b></label>
+        <input type="number" id="st-z" value="-8" step="4">
+        <button onclick="addBlockFromStudio()" style="width:100%; background:#22c55e; color:white; font-weight:bold; border:none; padding:8px; border-radius:4px; cursor:pointer;">DÜNYAYA YERLEŞTİR</button>
+    </div>
+
+    <div id="canvas-3d-container"></div>
+    <div id="ui-overlay">
+        <h3 id="hud-game-title" style="margin:0; color:#22c55e;">OBBY MODU</h3>
+        <div style="font-size: 13px; color: #cbd5e1; margin-top:3px;"><b>W, A, S, D</b> - Yürü | <b>SPACE</b> - Zıpla | Yerdeki parlayan butonların üstüne git!</div>
+    </div>
+
+    <script>
+        // Sizin listenizden seçilen popüler oyun temaları matrisi
+        const themeList = [
+            "Mağaradan Kaçış", "Kayıp Tapınak", "Hazine Avı", "Dinozor Adası", "Uzay Madenciliği",
+            "Çiftlik Kurma", "Köy İnşa Etme", "Şehir Kurma", "Hayvanat Bahçesi Yönetimi", "Akvaryum Yönetimi",
+            "Fabrika Kurma", "Petrol Şirketi", "Maden İşletmesi", "Altın Madenciliği", "Kristal Toplama",
+            "Kamp Macerası", "Dağ Tırmanışı", "Orman Keşfi", "Zombi Kaçışı", "Canavar Avı",
+            "Ejderha Eğitimi", "Büyücü Akademisi", "Kale Savunması", "Korsan Adası", "Kovboy Kasabası"
+        ];
+
+        let scene, camera, renderer, animationFrameId;
+        let is3DActive = false, isStudioMode = false;
+        let currentTheme = "Mağaradan Kaçış";
+        let playerScore = 100;
+
+        let playerMesh, keys = { w: false, a: false, s: false, d: false, ' ': false };
+        let playerVelocityY = 0, isGrounded = true;
+        const gravity = -0.012, jumpForce = 0.31, playerSpeed = 0.17;
+        let cameraAngleX = 0, isMouseDown = false, previousMousePosition = { x: 0 };
+
+        let worldObjects = [], tycoonButtons = [], activeDroppers = [], rawOres = [];
+
+        // Sol Menüyü Doldurma
+        const containerList = document.getElementById('theme-list-container');
+        themeList.forEach((theme, index) => {
+            const div = document.createElement('div');
+            div.className = `game-type-item ${index === 0 ? 'active' : ''}`;
+            div.innerHTML = `${theme} <span>▶</span>`;
+            div.onclick = function() {
+                document.querySelectorAll('.game-type-item').forEach(el => el.classList.remove('active'));
+                div.classList.add('active');
+                currentTheme = theme;
+                document.getElementById('selected-title').innerText = theme;
+            };
+            containerList.appendChild(div);
+        });
+
+        function filterThemes() {
+            let input = document.getElementById('searchTheme').value.toLowerCase();
+            let items = document.querySelectorAll('.game-type-item');
+            items.forEach(item => {
+                if(item.innerText.toLowerCase().includes(input)) { item.style.display = "flex"; }
+                else { item.style.display = "none"; }
+            });
+        }
+
+        function launchSelectedGame() {
+            document.getElementById('roblox-hub').style.display = 'none';
+            document.getElementById('canvas-3d-container').style.display = 'block';
+            document.getElementById('ui-overlay').style.display = 'block';
+            document.getElementById('btn-studio-toggle').style.display = 'inline-block';
+            document.getElementById('btn-leave').style.display = 'inline-block';
+            document.getElementById('hud-game-title').innerText = currentTheme + " Modu";
+            
+            is3DActive = true; isStudioMode = false;
+            initRobloxWorld();
+        }
+
+        function leaveToHub() {
+            is3DActive = false; cancelAnimationFrame(animationFrameId);
+            document.getElementById('roblox-hub').style.display = 'flex';
+            document.getElementById('canvas-3d-container').style.display = 'none';
+            document.getElementById('ui-overlay').style.display = 'none';
+            document.getElementById('btn-studio-toggle').style.display = 'none';
+            document.getElementById('btn-leave').style.display = 'none';
+            document.getElementById('studio-panel').style.display = 'none';
+        }
+
+        function toggleStudioMode() {
+            isStudioMode = !isStudioMode;
+            if (isStudioMode) {
+                document.getElementById('btn-studio-toggle').innerText = "▶️ OYUNU BAŞLAT";
+                document.getElementById('btn-studio-toggle').style.background = "#22c55e";
+                document.getElementById('studio-panel').style.display = 'block';
+            } else {
+                document.getElementById('btn-studio-toggle').innerText = "🛠️ STUDIO MODUNA GEÇ";
+                document.getElementById('btn-studio-toggle').style.background = "#ef4444";
+                document.getElementById('studio-panel').style.display = 'none';
+            }
+        }
+
+        // --- 3D DÜNYA MOTORU ---
+        function initRobloxWorld() {
+            const container = document.getElementById('canvas-3d-container');
+            container.innerHTML = '';
+
+            scene = new THREE.Scene();
+            
+            // Temaya Göre Gökyüzü Rengi Değişimi
+            if(currentTheme.includes("Uzay") || currentTheme.includes("Siber")) { scene.background = new THREE.Color(0x0a0f1d); }
+            else if(currentTheme.includes("Zombi") || currentTheme.includes("Korku")) { scene.background = new THREE.Color(0x1c1917); }
+            else { scene.background = new THREE.Color(0xa5d8ff); }
+
+            camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 1000);
+            const ambient = new THREE.AmbientLight(0xffffff, 0.7); scene.add(ambient);
+            const sun = new THREE.DirectionalLight(0xfffaed, 0.7); sun.position.set(20, 40, 10); scene.add(sun);
+
+            worldObjects = []; tycoonButtons = []; activeDroppers = []; rawOres = [];
+
+            // 🟩 ROBLOX GRASS BASEPLATE
+            let baseColor = currentTheme.includes("Uzay") ? 0x1e293b : 0x5c940d;
+            createPart(0, 0, 0, 50, 0.4, 50, baseColor, "baseplate");
+
+            // Otomatik Yürüyen Bant Hattı (Her Haritada Standart İstasyon Olarak Gelir)
+            createPart(0, 0.4, -3, 3, 0.2, 16, 0x334155, "safe"); 
+            createPart(0, 0.5, 5, 4, 0.5, 2, 0xdc2626, "collector"); 
+
+            // 🟢 PARLAYAN DOĞRUDAN BUTONLAR (Mesafe hatası tamamen düzeltilmiş versiyon)
+            spawnDynamicButton(6, 0.4, -4, 40, "dropper1", 0x22c55e);
+            spawnDynamicButton(-6, 0.4, -4, 80, "dropper2", 0x3b82f6);
+
+            // 👕 OYUNCU AVATARI
+            playerMesh = new THREE.Group();
+            const torso = createPartMesh(1.2, 1.0, 0.6, 0xdc2626); torso.position.y = 1.4;
+            const legs = createPartMesh(1.2, 0.8, 0.6, 0x2563eb); legs.position.y = 0.5;
+            const head = createPartMesh(0.7, 0.6, 0.7, 0xfde047); head.position.y = 2.2;
+            playerMesh.add(torso, legs, head);
+            playerMesh.position.set(0, 0, 8);
+            scene.add(playerMesh);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(renderer.domElement);
+
+            container.addEventListener('mousedown', () => isMouseDown = true);
+            window.addEventListener('mouseup', () => isMouseDown = false);
+            container.addEventListener('mousemove', (e) => {
+                if (isMouseDown && !isStudioMode) { cameraAngleX -= (e.clientX - previousMousePosition.x) * 0.007; }
+                previousMousePosition = { x: e.clientX };
+            });
+
+            // Dropper Parçacık Döngüsü
+            setInterval(() => {
+                if (is3DActive) {
+                    activeDroppers.forEach(d => {
+                        let oreColor = currentTheme.includes("Altın") ? 0xfacc15 : 0x06b6d4;
+                        const ore = createPartMesh(0.7, 0.7, 0.7, oreColor);
+                        ore.position.set(d.x, d.y - 1, d.z);
+                        scene.add(ore);
+                        rawOres.push(ore);
+                    });
+                }
+            }, 1500);
+
+            animateRobloxEngine();
+        }
+
+        function addBlockFromStudio() {
+            let type = document.getElementById('st-type').value;
+            let z = parseFloat(document.getElementById('st-z').value);
+            let color = type === 'lava' ? 0xef4444 : 0x22c55e;
+
+            if(type === 'tycoon_btn') { spawnDynamicButton(6, 0.4, z, 50, "dropper", color); }
+            else { createPart(0, 0.4, z, 4, 0.4, 4, color, type); }
+            document.getElementById('st-z').value = z - 5;
+        }
+
+        function createPartMesh(w, h, d, color) {
+            return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ roughness: 0.6, color: color }));
+        }
+
+        function createPart(x, y, z, w, h, d, color, functionalType) {
+            const mesh = createPartMesh(w, h, d, color);
+            mesh.position.set(x, y, z); mesh.userData = { type: functionalType };
+            scene.add(mesh); worldObjects.push(mesh); return mesh;
+        }
+
+        function spawnDynamicButton(x, y, z, cost, actionType, color) {
+            const btn = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.3, 24), new THREE.MeshStandardMaterial({ color: color }));
+            btn.position.set(x, y, z); btn.userData = { cost: cost, action: actionType, purchased: false };
+            scene.add(btn); tycoonButtons.push(btn);
+        }
+
+        window.addEventListener('keydown', (e) => { let k = e.key.toLowerCase(); if (k in keys) keys[k] = true; if (e.key === ' ') keys[' '] = true; });
+        window.addEventListener('keyup', (e) => { let k = e.key.toLowerCase(); if (k in keys) keys[k] = false; if (e.key === ' ') keys[' '] = false; });
+
+        function animateRobloxEngine() {
+            if (!is3DActive) return;
+            animationFrameId = requestAnimationFrame(animateRobloxEngine);
+
+            if (!isStudioMode && playerMesh) {
+                let mx = 0, mz = 0;
+                if (keys.w) { mx += Math.sin(cameraAngleX); mz += Math.cos(cameraAngleX); }
+                if (keys.s) { mx -= Math.sin(cameraAngleX); mz -= Math.cos(cameraAngleX); }
+                if (keys.a) { mx += Math.sin(cameraAngleX + Math.PI/2); mz += Math.cos(cameraAngleX + Math.PI/2); }
+                if (keys.d) { mx -= Math.sin(cameraAngleX + Math.PI/2); mz -= Math.cos(cameraAngleX + Math.PI/2); }
+
+                playerMesh.position.x -= mx * playerSpeed;
+                playerMesh.position.z -= mz * playerSpeed;
+
+                if (keys[' '] && isGrounded) { playerVelocityY = jumpForce; isGrounded = false; }
+                playerVelocityY += gravity; playerMesh.position.y += playerVelocityY;
+                if (playerMesh.position.y <= 0) { playerMesh.position.y = 0; playerVelocityY = 0; isGrounded = true; }
+
+                let pX = playerMesh.position.x;
+                let pZ = playerMesh.position.z;
+
+                // Lav Kontrolleri
+                worldObjects.forEach(obj => {
+                    if (obj.userData.type === "lava" && Math.abs(pX - obj.position.x) < 2.2 && Math.abs(pZ - obj.position.z) < 2.2) {
+                        playerMesh.position.set(0, 2, 8);
+                    }
+                });
+
+                // YERDEKİ PARLAYAN BUTONLARIN KESİN ETKİLEŞİM KONTROLÜ
+                tycoonButtons.forEach(btn => {
+                    if (!btn.userData.purchased) {
+                        let dx = pX - btn.position.x;
+                        let dz = pZ - btn.position.z;
+                        let flatDist = Math.sqrt(dx*dx + dz*dz); // Yükseklik farkını sıfırlayıp sadece X-Z düzleminde tetikliyoruz
+
+                        if (flatDist < 2.0) { // Butonun tam üzerine basıldığında
+                            if (playerScore >= btn.userData.cost) {
+                                playerScore -= btn.userData.cost;
+                                document.getElementById('player-score').innerText = playerScore;
+                                btn.userData.purchased = true;
+                                btn.position.y = -5; // Satın alınan butonu yere göm
+                                
+                                // Fabrika Temalı Jeneratör Direği İnşa Et
+                                createPart(btn.position.x, 4, btn.position.z, 1.2, 4, 1.2, 0x78716c, "safe");
+                                activeDroppers.push({ x: 0, y: 4, z: -3 });
+                            }
+                        }
+                    }
+                });
+
+                let dist = 12;
+                camera.position.x = playerMesh.position.x + dist * Math.sin(cameraAngleX);
+                camera.position.z = playerMesh.position.z + dist * Math.cos(cameraAngleX);
+                camera.position.y = playerMesh.position.y + 6;
+                camera.lookAt(playerMesh.position.x, playerMesh.position.y + 1, playerMesh.position.z);
+            }
+
+            // Bant Üzerindeki Parçaların Hareketi ve Satılması
+            rawOres.forEach((ore, index) => {
+                ore.position.z += 0.06;
+                if(ore.position.z >= 4.8) {
+                    scene.remove(ore);
+                    rawOres.splice(index, 1);
+                    playerScore += 20;
+                    document.getElementById('player-score').innerText = playerScore;
+                }
+            });
+
+            renderer.render(scene, camera);
+        }
+    </script>
+</body>
+</html>
